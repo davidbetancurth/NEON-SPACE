@@ -47,3 +47,24 @@ Construir un videojuego Android 2D modular, funcional y progresivo, con una expe
 ## Nota de revisión
 
 La documentación base presenta una posible inconsistencia en el detalle de HU-07 respecto a los requisitos de jefes finales. Se debe confirmar esa asignación con el equipo o el instructor antes de convertirla en criterios definitivos de aceptación.
+
+
+## Primera versión jugable
+
+Se añadió una base Android con Jetpack Compose y una primera versión del juego:
+
+- Nave controlada mediante pulsación: mantener para subir y soltar para bajar.
+- Obstáculos tipo compuerta que se desplazan por la pantalla.
+- Detección de colisiones y fin de partida.
+- Puntuación y récord durante la sesión.
+- Pantalla de inicio y botón para reiniciar.
+- Estética espacial con fondo oscuro y elementos neón.
+
+## Abrir el proyecto
+
+1. Clona o descarga este repositorio.
+2. Abre la carpeta raíz `NEON-SPACE` desde Android Studio.
+3. Usa JDK 17 y permite que Android Studio sincronice los plugins y dependencias de Gradle.
+4. Ejecuta la configuración `app` en un emulador o dispositivo Android.
+
+Esta es una primera versión funcional de la mecánica principal; todavía faltan pruebas en dispositivo, recursos gráficos/sonoros definitivos, niveles y persistencia del récord.
