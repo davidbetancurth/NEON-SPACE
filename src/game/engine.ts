@@ -1,4 +1,5 @@
 import { isBossLevel, MAX_LEVEL, type Progress } from "./progress";
+import { playSound } from "./audio";
 
 export const W = 480;
 export const H = 720;
@@ -31,6 +32,10 @@ export class Game {
   fireCd = 0; missileCd = 0;
   time = 0;
   earned = 0;
+  score = 0;
+  kills = 0;
+  shots = 0;
+  elapsed = 0;
   over: "win" | "lose" | null = null;
   endTimer = 0;
   keys = new Set<string>();
@@ -89,6 +94,8 @@ export class Game {
   dmg() { return 1 * (1 + this.p.upgrades.damage * 0.25); }
 
   shoot() {
+    this.shots += 1;
+    playSound("shoot");
     const n = 1 + this.p.upgrades.multiShot;
     const spread = 0.12;
     for (let i = 0; i < n; i++) {
@@ -108,12 +115,14 @@ export class Game {
     if (this.invuln > 0 || this.over) return;
     if (this.shield >= 1) { this.shield -= 1; this.invuln = 0.6; this.explode(this.px, this.py, "#5eead4", 8); return; }
     this.hp -= 1; this.invuln = 1.4;
+    playSound("damage");
     this.explode(this.px, this.py, "#fb923c", 20);
     if (this.hp <= 0) { this.over = "lose"; this.endTimer = 1.5; }
   }
 
   update(dt: number) {
     this.time += dt;
+    if (!this.over) this.elapsed += dt;
     for (const s of this.stars) { s.y += s.s * 60 * dt; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } }
     for (const p of this.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
     this.particles = this.particles.filter((p) => p.life > 0);
@@ -165,6 +174,8 @@ export class Game {
       if (Math.hypot(k.x - this.px, k.y - this.py) < 28) {
         if (k.type === "ammo") this.ammo += Math.max(40, Math.round(this.startAmmo * 0.25));
         else this.bombs += 1;
+        this.score += k.type === "ammo" ? 25 : 50;
+        playSound("pickup");
         this.explode(k.x, k.y, k.type === "ammo" ? "#a5f3fc" : "#fb923c", 10);
         k.y = 9999;
       }
@@ -255,6 +266,9 @@ export class Game {
 
     for (const e of this.enemies) {
       if (e.hp <= 0) {
+        this.kills += 1;
+        this.score += e.boss ? 1000 + this.level * 100 : 100 + e.kind * 25 + this.level * 5;
+        playSound(e.boss ? "boss" : "explosion");
         this.explode(e.x, e.y, e.boss ? "#e879f9" : ["#4ade80", "#38bdf8", "#f472b6", "#facc15", "#facc15"][e.kind] ?? "#fff", e.boss ? 80 : 14);
         if (e.boss) for (let i = 0; i < 25; i++) this.coinsDrop.push({ x: e.x + (Math.random() - 0.5) * 120, y: e.y + (Math.random() - 0.5) * 60, vy: 80 + Math.random() * 80 });
         else if (Math.random() < 0.25) this.coinsDrop.push({ x: e.x, y: e.y, vy: 120 });
@@ -301,7 +315,7 @@ export class Game {
 
   hud(): HudState {
     const boss = this.enemies.find((e) => e.boss);
-    return { hp: this.hp, maxHp: this.maxHp, shield: this.shield, coins: this.earned, level: this.level, bossHp: boss ? boss.hp / boss.maxHp : null, ammo: this.ammo, bombs: this.bombs };
+    return { hp: this.hp, maxHp: this.maxHp, shield: this.shield, coins: this.earned, level: this.level, bossHp: boss ? boss.hp / boss.maxHp : null, ammo: this.ammo, bombs: this.bombs, score: this.score, kills: this.kills };
   }
 
   draw(ctx: CanvasRenderingContext2D) {
