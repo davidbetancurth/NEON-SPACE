@@ -11,12 +11,12 @@ export function GalaxyFighter() {
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [screen, setScreen] = useState<Screen>("menu");
   const [level, setLevel] = useState(1);
-  const [result, setResult] = useState<{ win: boolean; coins: number; level: number } | null>(null);
+  const [result, setResult] = useState<{ win: boolean; coins: number; level: number; score: number; kills: number } | null>(null);
 
   useEffect(() => { setProgress(loadProgress()); }, []);
   const update = (p: Progress) => { setProgress(p); saveProgress(p); };
 
-  const finish = (win: boolean, earned: number, lvl: number) => {
+  const finish = (win: boolean, earned: number, lvl: number, score: number, kills: number, duration: number) => {
     const reward = win ? levelReward(lvl) : 0;
     const coins = earned + reward;
     const next: Progress = {
@@ -24,9 +24,21 @@ export function GalaxyFighter() {
       coins: progress.coins + coins,
       unlocked: win ? Math.max(progress.unlocked, Math.min(MAX_LEVEL, lvl + 1)) : progress.unlocked,
       beaten: progress.beaten || (win && lvl === MAX_LEVEL),
+      stats: {
+        ...progress.stats,
+        highScore: Math.max(progress.stats.highScore, score),
+        gamesPlayed: progress.stats.gamesPlayed + 1,
+        wins: progress.stats.wins + (win ? 1 : 0),
+        losses: progress.stats.losses + (win ? 0 : 1),
+        totalScore: progress.stats.totalScore + score,
+        totalKills: progress.stats.totalKills + kills,
+        totalPlayTime: progress.stats.totalPlayTime + Math.round(duration),
+        levelsCompleted: progress.stats.levelsCompleted + (win ? 1 : 0),
+        lastPlayedAt: new Date().toISOString(),
+      },
     };
     update(next);
-    setResult({ win, coins, level: lvl });
+    setResult({ win, coins, level: lvl, score, kills });
     setScreen("result");
   };
 
@@ -45,6 +57,8 @@ export function GalaxyFighter() {
             </h2>
             <p className="text-muted-foreground">Nivel {result.level}</p>
             <p className="text-2xl">+{result.coins} 🪙</p>
+            <p className="text-lg">Puntuación: <strong>{result.score.toLocaleString("es-CO")}</strong></p>
+            <p className="text-sm text-muted-foreground>Aliens derrotados: {result.kills}</p>
             <div className="flex gap-3 justify-center flex-wrap">
               {result.win && result.level < MAX_LEVEL && (
                 <button className="btn-primary" onClick={() => { setLevel(result.level + 1); setScreen("play"); }}>Siguiente nivel</button>
@@ -70,6 +84,14 @@ function Menu({ progress, onPlay, onShop }: { progress: Progress; onPlay: (l: nu
       <div className="flex justify-between items-center panel">
         <span className="text-xl">🪙 {progress.coins}</span>
         <button className="btn-primary" onClick={onShop}>Hangar de mejoras</button>
+      </div>
+      <div className="panel grid grid-cols-2 gap-2 text-sm">
+        <p>🏆 Récord: <strong>{progress.stats.highScore.toLocaleString("es-CO")}</strong></p>
+        <p>🎮 Partidas: <strong>{progress.stats.gamesPlayed}</strong></p>
+        <p>👾 Eliminados: <strong>{progress.stats.totalKills}</strong></p>
+        <p>✅ Niveles: <strong>{progress.stats.levelsCompleted}</strong></p>
+        <p>🏅 Victorias: <strong>{progress.stats.wins}</strong></p>
+        <p>⏱️ Tiempo: <strong>{Math.floor(progress.stats.totalPlayTime / 60)} min</strong></p>
       </div>
       <div className="panel">
         <p className="text-xs text-muted-foreground mb-3">Selecciona nivel · 👾 = jefe</p>
@@ -132,7 +154,7 @@ function Shop({ progress, onBuy, onBack }: { progress: Progress; onBuy: (p: Prog
   );
 }
 
-function Play({ level, progress, onEnd, onQuit }: { level: number; progress: Progress; onEnd: (win: boolean, coins: number, lvl: number) => void; onQuit: () => void }) {
+function Play({ level, progress, onEnd, onQuit }: { level: number; progress: Progress; onEnd: (win: boolean, coins: number, lvl: number, score: number, kills: number, duration: number) => void; onQuit: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState<HudState | null>(null);
   const [paused, setPaused] = useState(false);
@@ -154,7 +176,7 @@ function Play({ level, progress, onEnd, onQuit }: { level: number; progress: Pro
       game.draw(ctx);
       hudT += dt;
       if (hudT > 0.1) { hudT = 0; setHud(game.hud()); }
-      if (game.over && game.endTimer <= 0 && !done) { done = true; endRef.current(game.over === "win", game.earned, level); return; }
+      if (game.over && game.endTimer <= 0 && !done) { done = true; endRef.current(game.over === "win", game.earned, level, game.score, game.kills, game.elapsed); return; }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -192,6 +214,7 @@ function Play({ level, progress, onEnd, onQuit }: { level: number; progress: Pro
         <span>{hud ? "❤️".repeat(Math.max(0, hud.hp)) + "🖤".repeat(Math.max(0, hud.maxHp - hud.hp)) : ""}{hud && hud.shield > 0 ? ` 🛡️${hud.shield}` : ""}</span>
         <span className={hud && hud.ammo <= 20 ? "text-destructive font-bold" : ""}>🔫 {hud?.ammo ?? MAX_AMMO}</span>
         <span>💣 {hud?.bombs ?? 0}</span>
+        <span>🏆 {hud?.score.toLocaleString("es-CO") ?? 0}</span>
         <span>🪙 {hud?.coins ?? 0}</span>
       </div>
       {hud?.bossHp != null && (
