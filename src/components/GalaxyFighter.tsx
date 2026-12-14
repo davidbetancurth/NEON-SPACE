@@ -58,7 +58,7 @@ export function GalaxyFighter() {
             <p className="text-muted-foreground">Nivel {result.level}</p>
             <p className="text-2xl">+{result.coins} 🪙</p>
             <p className="text-lg">Puntuación: <strong>{result.score.toLocaleString("es-CO")}</strong></p>
-            <p className="text-sm text-muted-foreground>Aliens derrotados: {result.kills}</p>
+            <p className="text-sm text-muted-foreground">Aliens derrotados: {result.kills}</p>
             <div className="flex gap-3 justify-center flex-wrap">
               {result.win && result.level < MAX_LEVEL && (
                 <button className="btn-primary" onClick={() => { setLevel(result.level + 1); setScreen("play"); }}>Siguiente nivel</button>
