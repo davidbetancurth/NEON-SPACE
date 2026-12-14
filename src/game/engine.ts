@@ -15,7 +15,7 @@ interface Coin { x: number; y: number; vy: number }
 interface Pickup { x: number; y: number; type: "ammo" | "bomb" }
 interface Bomb { x: number; y: number; t: number }
 
-export interface HudState { hp: number; maxHp: number; shield: number; coins: number; level: number; bossHp: number | null; ammo: number; bombs: number; }
+export interface HudState { hp: number; maxHp: number; shield: number; coins: number; level: number; bossHp: number | null; ammo: number; bombs: number; score: number; kills: number; }
 
 export class Game {
   level: number;
