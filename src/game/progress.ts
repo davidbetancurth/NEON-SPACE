@@ -22,8 +22,26 @@ export function upgradeCost(u: Upgrade, level: number): number {
   return Math.round(u.baseCost * Math.pow(1.6, level));
 }
 
+export interface PlayerStats {
+  highScore: number;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  totalScore: number;
+  totalKills: number;
+  totalPlayTime: number;
+  levelsCompleted: number;
+  lastPlayedAt: string | null;
+}
+
+export const emptyStats = (): PlayerStats => ({
+  highScore: 0, gamesPlayed: 0, wins: 0, losses: 0, totalScore: 0,
+  totalKills: 0, totalPlayTime: 0, levelsCompleted: 0, lastPlayedAt: null,
+});
+
 export interface Progress {
   coins: number;
+  stats: PlayerStats;
   unlocked: number; // highest level available
   upgrades: Record<UpgradeId, number>;
   beaten: boolean;
@@ -31,6 +49,7 @@ export interface Progress {
 
 export const emptyProgress = (): Progress => ({
   coins: 0,
+  stats: emptyStats(),
   unlocked: 1,
   beaten: false,
   upgrades: { damage: 0, fireRate: 0, multiShot: 0, speed: 0, hp: 0, shield: 0, missiles: 0 },
@@ -44,7 +63,7 @@ export function loadProgress(): Progress {
     if (!raw) return emptyProgress();
     const p = JSON.parse(raw) as Partial<Progress>;
     const base = emptyProgress();
-    return { ...base, ...p, upgrades: { ...base.upgrades, ...(p.upgrades ?? {}) } };
+    return { ...base, ...p, stats: { ...base.stats, ...(p.stats ?? {}) }, upgrades: { ...base.upgrades, ...(p.upgrades ?? {}) } };
   } catch {
     return emptyProgress();
   }
